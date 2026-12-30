@@ -4,11 +4,13 @@ import { BrowserRouter as Router, Route, Routes, useNavigate } from "react-route
 import { Link } from "react-router-dom"
 import styles from './HomePage.module.css'
 
+
 function HomePage({state, setState, city, setCity}) {
   const date = new Date();
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const [loaded, setLoaded] = useState([]);
+  const [loading, setLoading] = useState(false);
 
 
   const url = 'https://wft-geo-db.p.rapidapi.com/v1/geo/cities';
@@ -19,6 +21,45 @@ function HomePage({state, setState, city, setCity}) {
       'x-rapidapi-host': 'wft-geo-db.p.rapidapi.com'
     }
   };
+
+  useEffect(() => {
+    // Don't make an API request if the input is empty
+    if (city.trim() === "") {
+        setLoaded([]);
+        return;
+    }
+
+    // Set a timeout before making the API request
+    const timer = setTimeout(async () => {
+        try {
+            setLoading(true);
+
+            const response = await fetch(
+                `${url}?namePrefix=${encodeURIComponent(city)}`,
+                options
+            );
+
+            const result = await response.json();
+
+            setLoaded(
+                result.data.map((c) => ({
+                    name: c.name,
+                    state: c.regionCode
+                }))
+            );
+
+        } catch (error) {
+            console.error(error);
+            setLoaded([]);
+        } finally {
+            setLoading(false);
+        }
+    }, 1000);
+
+    // Cleanup: cancel the previous timeout
+    return () => clearTimeout(timer);
+
+  }, [city]);
 
   async function loadCityOptions(inputValue) {
     try {
@@ -34,7 +75,6 @@ function HomePage({state, setState, city, setCity}) {
 
   function handleCityChange(event) {
     setCity(event.target.value);
-    loadCityOptions(event.target.value);
   }
 
   return (
@@ -66,14 +106,21 @@ function HomePage({state, setState, city, setCity}) {
             
             </div>
               
-              {city !== "" && loaded.length === 0 && <div id={styles.searchResultsContainer}>
+              {city !== "" && loading && <div id={styles.searchResultsContainer}>
+                                                      <div className="searchResults">
+                                                          <div id={styles.noLocationFound}>Searching...</div>
+                                                      </div>
+                                                     </div>
+              }
+
+              {city !== "" && !loading && loaded.length === 0 && <div id={styles.searchResultsContainer}>
                                                       <div className="searchResults">
                                                           <div id={styles.noLocationFound}>No locations found. Please try again.</div>
                                                       </div>
                                                      </div>
               }
 
-              {city !== "" && loaded.length !== 0 && <div id={styles.searchResultsContainer}>
+              {city !== "" && !loading && loaded.length !== 0 && <div id={styles.searchResultsContainer}>
                                 <div className="searchResults">
                                   {loaded.map( (l, index) => <div id={styles.locationResult} key={index}><Link  id={styles.locationResultLink} onClick={() => {setState(l.state); setCity(l.name);}} to="/WeatherDisplay">{`${l.name} ${l.state}`}</Link></div> )}
                                 </div>
