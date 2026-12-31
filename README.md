@@ -5,6 +5,7 @@ A sleek and intuitive React web application that provides real-time weather info
 ## Features
 
 - **City Search Autocomplete:** Enter a city name, and a dropdown menu will display cities that closely match your search prompt, thanks to the GeoDB Cities API.
+  - Search bar utilizes debouncing to avoid excessive API calls
 - **Current Weather Data:** Displays real-time weather information for the selected city, including:
   - Temperature
   - Weather conditions (e.g., rain, clouds, etc.)
